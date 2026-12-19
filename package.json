@@ -1,0 +1,83 @@
+{
+  "name": "disklens",
+  "productName": "DiskLens",
+  "version": "1.0.0",
+  "description": "DiskLens 磁盘透视：选中硬盘后按大小排列文件，标明可删除/不可删除、用途和删除影响",
+  "main": "src/main.js",
+  "author": "DiskLens",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "dist:win": "electron-builder --win --x64 --dir && node scripts/makeInstaller.js",
+    "dist:mac": "electron-builder --mac",
+    "dist:linux": "electron-builder --linux",
+    "dist:win:builder": "electron-builder --win --x64"
+  },
+  "build": {
+    "appId": "io.github.disklens.app",
+    "productName": "DiskLens",
+    "copyright": "MIT License",
+    "files": [
+      "src/**/*",
+      "build/icon.png",
+      "!src/_shot.js",
+      "package.json"
+    ],
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "afterPack": "scripts/afterPack.js",
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico",
+      "signAndEditExecutable": false
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "DiskLens 磁盘透视",
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico",
+      "installerLanguages": [
+        "zh_CN"
+      ],
+      "language": "2052",
+      "artifactName": "DiskLens-Setup-${version}.exe"
+    },
+    "mac": {
+      "target": "dmg",
+      "icon": "build/icon.png",
+      "category": "public.app-category.utilities"
+    },
+    "linux": {
+      "target": "AppImage",
+      "icon": "build/icon.png",
+      "category": "Utility"
+    },
+    "asarUnpack": [
+      "src/scanner-worker.js",
+      "src/rules.js"
+    ],
+    "publish": null
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
+    "resedit": "^3.1.1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/bothen777-gif/disklens.git"
+  }
+}

@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DiskLens 磁盘透视</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-drive" viewBox="0 0 24 24"><path d="M22 12H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/><path d="M6 16h.01"/><path d="M10 16h.01"/></symbol>
+  <symbol id="i-usb" viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="7" rx="1"/><path d="M5 9h14v9a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4z"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></symbol>
+  <symbol id="i-scan" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></symbol>
+  <symbol id="i-open" viewBox="0 0 24 24"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+</svg>
+
+<div class="shell">
+  <aside class="sidebar" aria-label="磁盘列表">
+    <div class="brand">
+      <img src="logo.svg" alt="" width="36" height="36">
+      <div><div class="brand-name">DiskLens</div><div class="brand-sub">磁盘透视 · 空间清理助手</div></div>
+    </div>
+    <div class="side-head">
+      <span>选择磁盘</span>
+      <button class="icon-btn" id="btnRefreshDrives" aria-label="刷新磁盘列表" title="刷新磁盘列表"><svg><use href="#i-refresh"/></svg></button>
+    </div>
+    <nav id="driveList" class="drive-list" role="listbox" aria-label="磁盘"></nav>
+    <button class="btn btn-ghost side-folder" id="btnPickFolder"><svg><use href="#i-folder"/></svg>扫描某个文件夹…</button>
+    <div class="side-foot" id="adminBox"></div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div class="title-wrap">
+        <h1 id="targetTitle">请选择一个磁盘</h1>
+        <p id="targetSub" class="muted">从左侧选择要分析的磁盘</p>
+      </div>
+      <div class="top-actions">
+        <button class="btn btn-primary" id="btnScan" disabled><svg><use href="#i-scan"/></svg><span>开始扫描</span></button>
+      </div>
+    </header>
+
+    <section id="progressBox" class="progress" hidden aria-live="polite">
+      <div class="progress-bar"><span></span></div>
+      <div class="progress-text">
+        <strong id="pgCount">正在准备…</strong>
+        <span id="pgPath" class="muted mono ellipsis"></span>
+      </div>
+    </section>
+
+    <section id="emptyState" class="empty">
+      <img src="logo.svg" alt="" width="96" height="96">
+      <h2>看看是什么占满了你的硬盘</h2>
+      <p class="muted">选择左侧的磁盘，点击“开始扫描”。扫描完成后，文件会按大小从大到小排列：<br>先列出<b class="t-del">可以删除</b>的文件，再列出<b class="t-keep">不可删除</b>的文件，并说明每个文件的用途和删除后的影响。</p>
+      <p class="muted small">扫描只读取文件信息，不会修改或删除任何文件。删除操作只会把文件移到回收站。</p>
+    </section>
+
+    <section id="results" hidden>
+      <div class="kpis">
+        <button class="kpi kpi-del" data-jump="secDel">
+          <span class="kpi-label">可以删除</span>
+          <span class="kpi-value" id="kDel">-</span>
+          <span class="kpi-sub" id="kDelSub"></span>
+        </button>
+        <button class="kpi kpi-keep" data-jump="secKeep">
+          <span class="kpi-label">不可删除</span>
+          <span class="kpi-value" id="kKeep">-</span>
+          <span class="kpi-sub" id="kKeepSub"></span>
+        </button>
+        <div class="kpi">
+          <span class="kpi-label">扫描文件</span>
+          <span class="kpi-value" id="kFiles">-</span>
+          <span class="kpi-sub" id="kFilesSub"></span>
+        </div>
+        <div class="kpi" id="kDeniedBox">
+          <span class="kpi-label">无权访问</span>
+          <span class="kpi-value" id="kDenied">-</span>
+          <span class="kpi-sub" id="kDeniedSub"></span>
+        </div>
+      </div>
+
+      <div class="cats" id="cats" aria-label="可删除空间按类型汇总"></div>
+
+      <div class="toolbar">
+        <label class="search">
+          <svg aria-hidden="true"><use href="#i-scan"/></svg>
+          <span class="sr-only">搜索文件</span>
+          <input id="q" type="search" placeholder="搜索文件名或路径…" autocomplete="off">
+        </label>
+        <div class="seg" role="radiogroup" aria-label="风险筛选">
+          <button role="radio" aria-checked="true" data-risk="all">全部</button>
+          <button role="radio" aria-checked="false" data-risk="low">只看低风险</button>
+          <button role="radio" aria-checked="false" data-risk="mid">只看需确认</button>
+        </div>
+      </div>
+
+      <section class="block" id="secDel" aria-labelledby="hDel">
+        <div class="block-head">
+          <div>
+            <h2 id="hDel"><span class="dot dot-del"></span>可以删除 <small>· 由大到小</small></h2>
+            <p class="muted small">删除这些文件不会让系统或软件坏掉。<span class="tag tag-low">低风险</span> 可放心删；<span class="tag tag-mid">需确认</span> 删除后数据会丢失或需重新下载，确认不需要再删。</p>
+          </div>
+          <div class="bulk" id="bulkBar" hidden>
+            <span id="bulkInfo"></span>
+            <button class="btn btn-ghost" id="btnClearSel">取消选择</button>
+            <button class="btn btn-danger" id="btnTrashSel"><svg><use href="#i-trash"/></svg>移到回收站</button>
+          </div>
+        </div>
+        <div class="table" role="table" aria-label="可以删除的文件">
+          <div class="tr th" role="row">
+            <span role="columnheader"><input type="checkbox" id="chkAll" aria-label="选择当前列表中的全部文件"></span>
+            <span role="columnheader" class="num">大小</span>
+            <span role="columnheader">文件</span>
+            <span role="columnheader">这是什么</span>
+            <span role="columnheader">删除后的影响</span>
+            <span role="columnheader">风险</span>
+            <span role="columnheader" class="num">操作</span>
+          </div>
+          <div id="listDel"></div>
+        </div>
+        <button class="btn btn-ghost more" id="moreDel" hidden>显示更多</button>
+      </section>
+
+      <section class="block" id="secKeep" aria-labelledby="hKeep">
+        <div class="block-head">
+          <div>
+            <h2 id="hKeep"><span class="dot dot-keep"></span>不可删除 <small>· 由大到小</small></h2>
+            <p class="muted small">这些是系统、软件运行需要的文件，或无法确认用途的文件。直接删除可能导致问题，部分可以按“建议做法”安全地释放空间。</p>
+          </div>
+        </div>
+        <div class="table" role="table" aria-label="不可删除的文件">
+          <div class="tr th" role="row">
+            <span role="columnheader"></span>
+            <span role="columnheader" class="num">大小</span>
+            <span role="columnheader">文件</span>
+            <span role="columnheader">这是什么</span>
+            <span role="columnheader">为什么不能删 / 建议</span>
+            <span role="columnheader">状态</span>
+            <span role="columnheader" class="num">操作</span>
+          </div>
+          <div id="listKeep"></div>
+        </div>
+        <button class="btn btn-ghost more" id="moreKeep" hidden>显示更多</button>
+      </section>
+      <p class="muted small foot-note" id="footNote"></p>
+    </section>
+  </main>
+</div>
+
+<dialog id="confirmDlg" aria-labelledby="dlgTitle">
+  <form method="dialog">
+    <h3 id="dlgTitle">移到回收站？</h3>
+    <p id="dlgBody"></p>
+    <ul id="dlgList" class="dlg-list mono"></ul>
+    <div class="dlg-actions">
+      <button class="btn btn-ghost" value="cancel">取消</button>
+      <button class="btn btn-danger" value="ok" id="dlgOk"><svg><use href="#i-trash"/></svg>移到回收站</button>
+    </div>
+  </form>
+</dialog>
+
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+<script src="app.js"></script>
+</body>
+</html>

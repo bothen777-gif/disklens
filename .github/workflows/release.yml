@@ -1,0 +1,44 @@
+name: Build Windows installer
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Install NSIS
+        run: choco install nsis -y --no-progress
+      - name: Build
+        run: npm run dist:win
+      - name: Portable zip
+        shell: pwsh
+        run: |
+          $v = (Get-Content package.json | ConvertFrom-Json).version
+          Rename-Item dist/win-unpacked DiskLens
+          Compress-Archive -Path dist/DiskLens -DestinationPath "dist/DiskLens-Portable-$v-win-x64.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DiskLens-windows
+          path: |
+            dist/DiskLens-Setup-*.exe
+            dist/DiskLens-Portable-*.zip
+      - name: Upload to release
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --title "DiskLens $GITHUB_REF_NAME" --notes "Windows 安装包"
+          gh release upload "$GITHUB_REF_NAME" dist/DiskLens-Setup-*.exe dist/DiskLens-Portable-*.zip --clobber
