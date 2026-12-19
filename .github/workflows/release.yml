@@ -3,7 +3,8 @@ name: Build Windows installer
 on:
   workflow_dispatch:
   push:
-    tags: ['v*']
+    branches: [main]
+    paths: ['src/**', 'build/**', 'installer/**', 'scripts/**', 'package.json', 'package-lock.json', '.github/workflows/**']
 
 permissions:
   contents: write
@@ -34,11 +35,15 @@ jobs:
           path: |
             dist/DiskLens-Setup-*.exe
             dist/DiskLens-Portable-*.zip
-      - name: Upload to release
-        if: startsWith(github.ref, 'refs/tags/')
+      - name: Publish release v<version>
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --title "DiskLens $GITHUB_REF_NAME" --notes "Windows 安装包"
-          gh release upload "$GITHUB_REF_NAME" dist/DiskLens-Setup-*.exe dist/DiskLens-Portable-*.zip --clobber
+          TAG="v$(node -p "require('./package.json').version")"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/DiskLens-Setup-*.exe dist/DiskLens-Portable-*.zip --clobber
+          else
+            gh release create "$TAG" --target "$GITHUB_SHA" --title "DiskLens ${TAG#v}" --notes-file .github/release-notes.md \
+              dist/DiskLens-Setup-*.exe dist/DiskLens-Portable-*.zip
+          fi

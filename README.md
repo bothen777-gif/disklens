@@ -52,7 +52,7 @@ npm run dist:win          # 生成 Windows 安装包（需要安装 NSIS）
 
 技术栈：Electron + 原生 HTML/CSS/JS；扫描在 worker 线程中进行，只保留每类最大的 2000 个文件，内存占用稳定。界面按 ui-ux-pro-max 设计系统实现（App Shell 布局、极简瑞士风格、图标同色系的青绿与琥珀配色）。
 
-推送 `v*` 标签时，GitHub Actions 会在 Windows 上自动构建并上传安装包到 Release。
+推送到 `main` 分支时，GitHub Actions 会在 Windows 上自动构建，并以 `package.json` 中的版本号发布到 Release。
 
 ## 免责声明
 
