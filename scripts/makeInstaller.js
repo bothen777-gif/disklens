@@ -12,6 +12,6 @@ if (process.platform === 'win32') {
   const cands = ['C:\\Program Files (x86)\\NSIS\\makensis.exe', 'C:\\Program Files\\NSIS\\makensis.exe'];
   makensis = cands.find((c) => fs.existsSync(c)) || 'makensis.exe';
 }
-execFileSync(makensis, ['-V2', `-DVERSION=${version}`, `-DSRCDIR=${src}`, `-DOUTFILE=${out}`, 'installer.nsi'],
+execFileSync(makensis, ['-V2', '-INPUTCHARSET', 'UTF8', `-DVERSION=${version}`, `-DSRCDIR=${src}`, `-DOUTFILE=${out}`, 'installer.nsi'],
   { cwd: path.join(root, 'installer'), stdio: 'inherit' });
 console.log('安装程序：', out);

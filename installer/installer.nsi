@@ -1,4 +1,4 @@
-; DiskLens 磁盘透视 安装脚本（NSIS 3，Unicode）
+﻿; DiskLens 磁盘透视 安装脚本（NSIS 3，Unicode）
 ; 用法：makensis -DVERSION=1.0.0 -DSRCDIR=..\dist\win-unpacked -DOUTFILE=..\dist\DiskLens-Setup-1.0.0.exe installer.nsi
 Unicode true
 ManifestDPIAware true
