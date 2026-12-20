@@ -1,7 +1,7 @@
 {
   "name": "disklens",
   "productName": "DiskLens",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "DiskLens 磁盘透视：选中硬盘后按大小排列文件，标明可删除/不可删除、用途和删除影响",
   "main": "src/main.js",
   "author": "DiskLens",

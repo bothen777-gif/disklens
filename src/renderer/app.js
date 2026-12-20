@@ -5,8 +5,40 @@ const PAGE = 100;
 const state = {
   rules: [], drives: [], target: null, scanning: false,
   result: null, q: '', risk: 'all', cat: null,
-  shown: { del: PAGE, keep: PAGE }, selected: new Set(), open: new Set(), removed: new Set()
+  shown: { del: PAGE, keep: PAGE }, selected: new Set(), open: new Set(), removed: new Set(),
+  scannedAt: 0,
+  cache: new Map() // 每个磁盘/文件夹各自的扫描结果：path -> 视图状态
 };
+
+// 把当前磁盘的扫描结果存起来，切回来时恢复
+function saveView() {
+  if (!state.target || !state.result) return;
+  state.cache.set(state.target.path, {
+    result: state.result, selected: state.selected, removed: state.removed, open: state.open,
+    cat: state.cat, shown: state.shown, scannedAt: state.scannedAt
+  });
+}
+function loadView(path) {
+  const v = state.cache.get(path);
+  state.result = v ? v.result : null;
+  state.selected = v ? v.selected : new Set();
+  state.removed = v ? v.removed : new Set();
+  state.open = v ? v.open : new Set();
+  state.cat = v ? v.cat : null;
+  state.shown = v ? v.shown : { del: PAGE, keep: PAGE };
+  state.scannedAt = v ? v.scannedAt : 0;
+  return !!v;
+}
+function showView() {
+  $('#progressBox').hidden = true;
+  if (state.result) {
+    $('#emptyState').hidden = true; $('#results').hidden = false; renderResults();
+    $('#q').value = state.q;
+  } else {
+    $('#results').hidden = true; $('#emptyState').hidden = false;
+  }
+}
+function fmtTime(ms) { return new Date(ms).toLocaleTimeString('zh-CN', { hour12: false, hour: '2-digit', minute: '2-digit' }); }
 
 // ---------- 工具函数 ----------
 function fmtSize(n) {
@@ -52,13 +84,21 @@ function renderDrives() {
 
 function selectTarget(t) {
   if (state.scanning) return;
-  state.target = t;
+  if (!state.target || state.target.path !== t.path) {
+    saveView();
+    loadView(t.path);
+    state.target = t;
+    showView();
+  } else {
+    state.target = t;
+  }
   renderDrives();
   const isDrive = !!t.total;
   $('#targetTitle').textContent = isDrive ? `${t.id} ${t.label || (t.system ? '系统盘' : '本地磁盘')}` : baseName(t.path);
   $('#targetSub').textContent = isDrive
     ? `已用 ${fmtSize(t.total - t.free)}，可用 ${fmtSize(t.free)}，共 ${fmtSize(t.total)}${t.fs ? ' · ' + t.fs : ''}`
     : t.path;
+  if (state.scannedAt) $('#targetSub').textContent += ` · 扫描于 ${fmtTime(state.scannedAt)}`;
   $('#btnScan').disabled = false;
   setScanBtn(false);
 }
@@ -73,7 +113,7 @@ function setScanBtn(scanning) {
 async function startScan() {
   if (state.scanning) { await window.api.cancelScan(); return; }
   if (!state.target) return;
-  state.scanning = true; state.result = null;
+  state.scanning = true; state.result = null; state.cache.delete(state.target.path);
   state.selected.clear(); state.open.clear(); state.removed.clear(); state.cat = null;
   state.shown = { del: PAGE, keep: PAGE };
   setScanBtn(true);
@@ -99,6 +139,9 @@ function endScan() {
 window.api.onDone((m) => {
   endScan();
   state.result = m;
+  state.scannedAt = Date.now();
+  saveView();
+  selectTarget(state.target); // 刷新标题里的扫描时间
   setScanBtn(false);
   $('#results').hidden = false;
   renderResults();
